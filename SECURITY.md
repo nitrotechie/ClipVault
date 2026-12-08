@@ -133,7 +133,8 @@ OWASP MASVS/ASVS controls relevant to a local macOS utility.
 ## Known limitations / accepted risks
 
 1. **Not notarized.** There is no Developer ID certificate for this project. The binary
-   is ad-hoc signed. Verify checksums or build locally.
+   is ad-hoc signed. Verify checksums or build locally. If your security policy requires
+   notarized software, do not use the prebuilt release.
 2. **Not sandboxed.** The project is distributed outside the Mac App Store; auto-paste
    uses Accessibility keystroke injection. Sandboxing would add constraints but would
    not remove the trust required for Accessibility.

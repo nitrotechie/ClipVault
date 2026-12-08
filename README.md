@@ -72,6 +72,10 @@ ask you to confirm; use **System Settings → Privacy & Security → Open Anyway
 right-click the app and choose **Open**. You can verify the download with the
 published SHA-256 checksum.
 
+Only bypass Gatekeeper if you trust the source and have verified the checksum. If your
+security policy requires notarized software, build from source instead of using the
+prebuilt app.
+
 Then press **`⇧⌘V`** anywhere. Clicking the clipboard icon in the menu bar also opens
 the panel.
 
