@@ -73,6 +73,7 @@ struct SettingsView: View {
 
             Section("Privacy") {
                 Toggle("Pause clipboard history", isOn: $model.isPaused)
+                Toggle("Clear all history when quitting", isOn: $model.clearOnQuit)
                 Text("ClipVault keeps history only on this Mac. Content marked confidential or transient by apps such as password managers is ignored automatically.")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)

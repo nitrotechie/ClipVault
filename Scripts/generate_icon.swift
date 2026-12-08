@@ -82,22 +82,61 @@ func makeIcon(pixels: Int) -> Data? {
     NSColor.white.withAlphaComponent(0.055).setFill()
     highlight.fill()
 
-    if let symbol = NSImage(
-        systemSymbolName: "doc.on.clipboard.fill",
-        accessibilityDescription: "Clipboard"
-    ) {
-        let configuration = NSImage.SymbolConfiguration(pointSize: size * 0.40, weight: .semibold)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-        if let glyph = symbol.withSymbolConfiguration(configuration) {
-            let glyphSize = glyph.size
-            let target = NSRect(
-                x: (size - glyphSize.width) / 2,
-                y: (size - glyphSize.height) / 2,
-                width: glyphSize.width,
-                height: glyphSize.height
-            )
-            glyph.draw(in: target, from: .zero, operation: .sourceOver, fraction: 1)
-        }
+    // Custom clipboard glyph (no SF Symbol licensing dependency).
+    let boardRect = NSRect(
+        x: size * 0.285,
+        y: size * 0.205,
+        width: size * 0.43,
+        height: size * 0.56
+    )
+    let board = NSBezierPath(
+        roundedRect: boardRect,
+        xRadius: size * 0.065,
+        yRadius: size * 0.065
+    )
+    NSColor.white.setFill()
+    board.fill()
+
+    let tabRect = NSRect(
+        x: size * 0.385,
+        y: size * 0.675,
+        width: size * 0.23,
+        height: size * 0.10
+    )
+    let tab = NSBezierPath(
+        roundedRect: tabRect,
+        xRadius: size * 0.04,
+        yRadius: size * 0.04
+    )
+    NSColor.white.setFill()
+    tab.fill()
+
+    let slot = NSBezierPath(
+        roundedRect: NSRect(
+            x: size * 0.44,
+            y: size * 0.715,
+            width: size * 0.12,
+            height: size * 0.03
+        ),
+        xRadius: size * 0.015,
+        yRadius: size * 0.015
+    )
+    NSColor(srgbRed: 0.40, green: 0.32, blue: 0.94, alpha: 1).setFill()
+    slot.fill()
+
+    NSColor(srgbRed: 0.30, green: 0.42, blue: 0.98, alpha: 0.55).setFill()
+    for index in 0..<3 {
+        let line = NSBezierPath(
+            roundedRect: NSRect(
+                x: size * 0.37,
+                y: size * (0.355 + CGFloat(index) * 0.10),
+                width: size * 0.27,
+                height: size * 0.025
+            ),
+            xRadius: size * 0.0125,
+            yRadius: size * 0.0125
+        )
+        line.fill()
     }
 
     return representation.representation(using: .png, properties: [:])

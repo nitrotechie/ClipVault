@@ -18,6 +18,7 @@ public final class HistoryStore: ObservableObject {
     public let imagesDirectoryURL: URL
     private let historyFileURL: URL
     private var saveWorkItem: DispatchWorkItem?
+    private var shouldSkipOrphanCleanup = false
 
     public static var defaultDirectoryURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -35,7 +36,9 @@ public final class HistoryStore: ObservableObject {
         hardenPermissions()
         load()
         trim()
-        cleanUpOrphanedImages()
+        if !shouldSkipOrphanCleanup {
+            cleanUpOrphanedImages()
+        }
         hardenPermissions()
     }
 
@@ -153,8 +156,14 @@ public final class HistoryStore: ObservableObject {
     }
 
     private func load() {
+        guard FileManager.default.fileExists(atPath: historyFileURL.path) else { return }
         guard let data = try? Data(contentsOf: historyFileURL),
               let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+            quarantineUnreadableHistory()
+            return
+        }
+        guard snapshot.version == 1 else {
+            quarantineUnreadableHistory()
             return
         }
         items = snapshot.items
@@ -173,6 +182,26 @@ public final class HistoryStore: ObservableObject {
                 return item
             }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Moves a corrupt or unsupported history file aside so it is not overwritten.
+    private func quarantineUnreadableHistory() {
+        shouldSkipOrphanCleanup = true
+        let fileManager = FileManager.default
+        let timestamp = Int(Date().timeIntervalSince1970)
+        var destination = directoryURL.appendingPathComponent("history.corrupt-\(timestamp).json")
+        var attempt = 1
+        while fileManager.fileExists(atPath: destination.path) {
+            destination = directoryURL.appendingPathComponent("history.corrupt-\(timestamp)-\(attempt).json")
+            attempt += 1
+        }
+        do {
+            try fileManager.moveItem(at: historyFileURL, to: destination)
+            hardenFile(at: destination)
+            NSLog("ClipVault: unreadable history moved to backup")
+        } catch {
+            NSLog("ClipVault: could not quarantine unreadable history")
+        }
     }
 
     // MARK: - Helpers
@@ -245,8 +274,16 @@ public final class HistoryStore: ObservableObject {
 
     private func createDirectoriesIfNeeded() {
         let fileManager = FileManager.default
-        try? fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        try? fileManager.createDirectory(at: imagesDirectoryURL, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(
+            at: directoryURL,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
+        try? fileManager.createDirectory(
+            at: imagesDirectoryURL,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
     }
 
     private func cleanUpOrphanedImages() {

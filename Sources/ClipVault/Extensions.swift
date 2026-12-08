@@ -37,3 +37,27 @@ extension NSColor {
         return String(format: "#%02X%02X%02X", red, green, blue)
     }
 }
+
+extension String {
+    /// Removes control and bidirectional-override characters that can visually spoof text.
+    var sanitizedForDisplay: String {
+        let filtered = unicodeScalars.filter { scalar in
+            switch scalar.value {
+            case 0x0000...0x0008,
+                 0x000B...0x001F,
+                 0x007F...0x009F,
+                 0x061C,
+                 0x200E,
+                 0x200F,
+                 0x202A...0x202E,
+                 0x2066...0x2069:
+                return false
+            default:
+                return true
+            }
+        }
+        var result = ""
+        result.unicodeScalars.append(contentsOf: filtered)
+        return result
+    }
+}

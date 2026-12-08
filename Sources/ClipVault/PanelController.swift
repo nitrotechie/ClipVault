@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import SwiftUI
 import ClipVaultCore
 
@@ -20,6 +21,7 @@ final class PanelController {
     private var workspaceObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
     private var sleepObserver: NSObjectProtocol?
+    private var lockObservers: [NSObjectProtocol] = []
 
     var isVisible: Bool { panel.isVisible }
     var isKey: Bool { panel.isKeyWindow }
@@ -40,6 +42,7 @@ final class PanelController {
         panel.hasShadow = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.sharingType = .none
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = false
@@ -75,6 +78,17 @@ final class PanelController {
         ) { [weak self] _ in
             self?.hide(restoreFocus: false)
         }
+
+        for name in ["com.apple.screenIsLocked", "com.apple.screensaver.didstart"] {
+            let token = DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name(name),
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.hide(restoreFocus: false)
+            }
+            lockObservers.append(token)
+        }
     }
 
     deinit {
@@ -86,6 +100,9 @@ final class PanelController {
         }
         if let sleepObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver)
+        }
+        for observer in lockObservers {
+            DistributedNotificationCenter.default().removeObserver(observer)
         }
     }
 
@@ -142,11 +159,12 @@ final class PanelController {
         #if DEBUG
         NSLog("ClipVault: paste requested kind=\(item.kind.rawValue) plainText=\(plainText)")
         #endif
-        guard PasteboardWriter.write(item, plainText: plainText, store: model.store) else {
+        let wrote = PasteboardWriter.write(item, plainText: plainText, store: model.store)
+        monitor.acknowledgeCurrentPasteboard()
+        guard wrote else {
             NSLog("ClipVault: could not write to pasteboard")
             return
         }
-        monitor.acknowledgeCurrentPasteboard()
 
         let target = lastExternalApp
         panel.orderOut(nil)
@@ -184,6 +202,12 @@ final class PanelController {
         guard AXIsProcessTrusted() else {
             #if DEBUG
             NSLog("ClipVault: not posting Cmd+V — accessibility not granted")
+            #endif
+            return
+        }
+        guard !IsSecureEventInputEnabled() else {
+            #if DEBUG
+            NSLog("ClipVault: not posting Cmd+V — secure input is active")
             #endif
             return
         }

@@ -224,4 +224,35 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertNil(javascript.webURL)
         XCTAssertNil(text.webURL)
     }
+
+    func testCorruptHistoryIsQuarantinedWithoutDeletingImages() throws {
+        let imagesDirectory = directory.appendingPathComponent("images", isDirectory: true)
+        try FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
+        let orphan = imagesDirectory.appendingPathComponent("orphan.png")
+        try Data([0x01, 0x02]).write(to: orphan)
+        try Data("not valid json".utf8).write(to: directory.appendingPathComponent("history.json"))
+
+        let store = makeStore()
+
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: orphan.path), "Images must survive a corrupt history file")
+        let backups = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("history.corrupt-") }
+        XCTAssertFalse(backups.isEmpty, "Corrupt history should be moved aside")
+        let backupPermissions = try FileManager.default
+            .attributesOfItem(atPath: backups[0].path)[.posixPermissions] as? NSNumber
+        XCTAssertEqual(backupPermissions?.intValue, 0o600)
+    }
+
+    func testUnsupportedHistoryVersionIsQuarantined() throws {
+        let json = """
+        {"version": 99, "items": []}
+        """
+        try Data(json.utf8).write(to: directory.appendingPathComponent("history.json"))
+        let store = makeStore()
+        XCTAssertTrue(store.items.isEmpty)
+        let backups = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("history.corrupt-") }
+        XCTAssertFalse(backups.isEmpty)
+    }
 }

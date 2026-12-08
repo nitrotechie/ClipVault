@@ -34,6 +34,10 @@ final class AppModel: ObservableObject {
         didSet { defaults.set(autoPaste, forKey: Keys.autoPaste) }
     }
 
+    @Published var clearOnQuit: Bool {
+        didSet { defaults.set(clearOnQuit, forKey: Keys.clearOnQuit) }
+    }
+
     @Published var shortcut: ShortcutPreset {
         didSet { defaults.set(shortcut.id, forKey: Keys.shortcutID) }
     }
@@ -54,6 +58,7 @@ final class AppModel: ObservableObject {
         let savedLimit = defaults.integer(forKey: Keys.limit)
         historyLimit = Self.historyLimitOptions.contains(savedLimit) ? savedLimit : 100
         autoPaste = defaults.object(forKey: Keys.autoPaste) as? Bool ?? true
+        clearOnQuit = defaults.object(forKey: Keys.clearOnQuit) as? Bool ?? false
         isPaused = defaults.object(forKey: Keys.paused) as? Bool ?? false
         if let savedShortcutID = defaults.string(forKey: Keys.shortcutID),
            let savedShortcut = ShortcutPreset.all.first(where: { $0.id == savedShortcutID }) {
@@ -217,6 +222,7 @@ final class AppModel: ObservableObject {
     private enum Keys {
         static let limit = "historyLimit"
         static let autoPaste = "autoPaste"
+        static let clearOnQuit = "clearOnQuit"
         static let paused = "historyPaused"
         static let shortcutID = "shortcutID"
         static let hasLaunchedBefore = "hasLaunchedBefore"

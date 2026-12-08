@@ -74,6 +74,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let model, model.clearOnQuit {
+            model.store.clear(keepingPinned: false)
+        }
         model?.store.saveNow()
         hotKeyManager?.unregister()
         if let keyMonitor {

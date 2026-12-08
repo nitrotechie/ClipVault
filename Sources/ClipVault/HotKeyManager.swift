@@ -40,9 +40,15 @@ struct ShortcutPreset: Identifiable, Hashable {
 
 /// Registers a system-wide hotkey through Carbon, which does not need Accessibility permission.
 final class HotKeyManager {
+    private static weak var active: HotKeyManager?
+
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
     var onPress: (() -> Void)?
+
+    init() {
+        HotKeyManager.active = self
+    }
 
     @discardableResult
     func register(_ preset: ShortcutPreset) -> Bool {
@@ -53,11 +59,10 @@ final class HotKeyManager {
             eventKind: UInt32(kEventHotKeyPressed)
         )
 
-        let userData = Unmanaged.passUnretained(self).toOpaque()
         let installStatus = InstallEventHandler(
             GetApplicationEventTarget(),
-            { _, event, userData in
-                guard let event, let userData else { return OSStatus(eventNotHandledErr) }
+            { _, event, _ in
+                guard let event else { return OSStatus(eventNotHandledErr) }
                 var hotKeyID = EventHotKeyID()
                 let status = GetEventParameter(
                     event,
@@ -69,15 +74,14 @@ final class HotKeyManager {
                     &hotKeyID
                 )
                 guard status == noErr else { return status }
-                let manager = Unmanaged<HotKeyManager>.fromOpaque(userData).takeUnretainedValue()
                 DispatchQueue.main.async {
-                    manager.onPress?()
+                    HotKeyManager.active?.onPress?()
                 }
                 return noErr
             },
             1,
             &eventType,
-            userData,
+            nil,
             &eventHandlerRef
         )
         guard installStatus == noErr else { return false }
@@ -111,5 +115,8 @@ final class HotKeyManager {
 
     deinit {
         unregister()
+        if HotKeyManager.active === self {
+            HotKeyManager.active = nil
+        }
     }
 }

@@ -128,12 +128,12 @@ struct ClipRowView: View {
             }
             return "Image"
         case .files:
-            return item.displayText
+            return item.displayText.sanitizedForDisplay
         case .color:
             return item.colorHex ?? "Color"
         default:
             let trimmed = (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? item.displayText : trimmed
+            return (trimmed.isEmpty ? item.displayText : trimmed).sanitizedForDisplay
         }
     }
 
@@ -142,7 +142,7 @@ struct ClipRowView: View {
             Text(item.kindLabel)
             if let source = item.sourceAppName, !source.isEmpty {
                 Text("·")
-                Text(source)
+                Text(source.sanitizedForDisplay)
             }
             Text("·")
             Text(relativeTime)
